@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#102944">
+<meta name="description" content="ReTrust interactive demo: secure data sanitization for electronics reuse. Simulated data, runs entirely in your browser.">
+<title>ReTrust · Interactive Demo</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232457D6'/%3E%3Cpath d='M16 6l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V9z' fill='none' stroke='white' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M12.5 16l2.5 2.5 4.5-5' fill='none' stroke='%2320B879' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root{
+  --navy:#102944; --blue:#2457D6; --blue-soft:#EAF0FD; --green:#20B879; --green-ink:#12804f; --green-soft:#E6F7EF;
+  --bg:#F3F6FA; --card:#FFFFFF; --ink:#102944; --muted:#5E6B7E; --line:#E2E8F0;
+  --red:#C62828; --red-soft:#FDECEC; --amber:#9A6700; --amber-soft:#FFF5D6; --amber-line:#F1D27A;
+  --radius:14px; --shadow:0 1px 2px rgba(16,41,68,.06),0 4px 14px rgba(16,41,68,.05);
+  --side:244px; --top:56px; --tabs:64px;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--blue)}
+[hidden]{display:none!important}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ---------- layout ---------- */
+.side{position:fixed;inset:0 auto 0 0;width:var(--side);background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:18px 12px;z-index:40}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--blue);display:grid;place-items:center;flex:none}
+.logo svg{width:22px;height:22px}
+.brand b{display:block;font-size:17px;letter-spacing:-.01em}
+.brand small{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--ink);text-decoration:none;font-weight:500}
+.nav a:hover{background:var(--bg)}
+.nav a.on{background:var(--blue-soft);color:var(--blue);font-weight:600}
+.nav .count{margin-left:auto;background:var(--blue);color:#fff;border-radius:999px;font-size:11px;font-weight:700;min-width:20px;height:20px;display:grid;place-items:center;padding:0 6px}
+.side-foot{margin-top:auto;border-top:1px solid var(--line);padding:14px 8px 0;font-size:12px;color:var(--muted);display:grid;gap:6px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:8px;vertical-align:middle}
+.topbar{display:none}
+.tabs{display:none}
+.main{margin-left:var(--side);min-height:100vh;padding:28px 32px 48px;max-width:calc(var(--side) + 1160px)}
+
+/* ---------- demo badge + banner ---------- */
+.demo-pill{display:inline-flex;align-items:center;gap:6px;background:var(--amber-soft);color:var(--amber);border:1px solid var(--amber-line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.demo-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:#E0A800}
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--navy);color:#fff;border-radius:var(--radius);padding:12px 14px;margin-bottom:18px}
+.banner p{margin:0;font-size:13.5px;line-height:1.45;color:#D7E1F0}
+.banner b{color:#fff}
+.banner .x{margin-left:auto;background:transparent;border:0;color:#fff;opacity:.8;padding:2px 6px;font-size:20px;line-height:1;cursor:pointer}
+
+/* ---------- common ---------- */
+.ph{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+.ph h1{margin:0;font-size:26px;letter-spacing:-.015em}
+.ph p{margin:4px 0 0;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px}
+.card h2{margin:0 0 14px;font-size:16px}
+.grid{display:grid;gap:16px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gd{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.sec-t{font-size:16px;font-weight:700;margin:26px 0 12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:10px;padding:10px 16px;font-weight:600;border:1px solid var(--line);background:#fff;cursor:pointer;text-decoration:none;color:var(--ink);min-height:42px;transition:background .15s,border-color .15s}
+.btn:hover{border-color:#c5cfdd}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.pri:hover{background:#1d4bbd}
+.btn.grn{background:var(--green);border-color:var(--green);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:13.5px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-row{display:flex;gap:10px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 10px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--green-soft);border-color:#B4E6CF;color:var(--green-ink)}
+.chip.run{background:var(--blue-soft);border-color:#C6D5F7;color:var(--blue)}
+.chip.bad{background:var(--red-soft);border-color:#F4C2C2;color:var(--red)}
+.chip.amb{background:var(--amber-soft);border-color:var(--amber-line);color:var(--amber)}
+.chip.real{background:var(--navy);border-color:var(--navy);color:#fff}
+.chip svg.i{width:13px;height:13px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.empty{color:var(--muted);text-align:center;padding:22px 8px;font-size:14px}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;margin:14px 0}
+.kv span{display:block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.kv b{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.spin{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.anim .fade{animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* hero */
+.hero{background:linear-gradient(135deg,var(--navy) 0%,#17396a 60%,var(--blue) 130%);color:#fff;border-radius:18px;padding:22px 24px;margin-bottom:18px;position:relative;overflow:hidden}
+.hero .tag{font-size:12px;letter-spacing:.22em;font-weight:700;color:#9FE7C8}
+.hero h2{margin:6px 0 6px;font-size:22px;line-height:1.25;letter-spacing:-.01em}
+.hero p{margin:0;color:#C9D6EA;font-size:14px;max-width:560px}
+.hero svg.bg{position:absolute;right:-30px;bottom:-40px;width:200px;height:200px;opacity:.12}
+
+/* stats */
+.stat{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.stat .ic{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:none}
+.stat b{display:block;font-size:24px;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px}
+
+/* guided tour */
+.tour{border:1.5px solid #C6D5F7;background:linear-gradient(180deg,#fff,#F7FAFF)}
+.tour-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px}
+.tour-h h2{margin:0}
+.steps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.steps li{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.steps li.done{background:var(--green-soft);border-color:#B4E6CF}
+.steps li.next{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+.num{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--bg);flex:none}
+.steps li.done .num{background:var(--green);color:#fff}
+.steps li.next .num{background:var(--blue);color:#fff}
+.steps .t{flex:1;min-width:0}
+.steps .t b{display:block;font-size:14px}
+.steps .t span{display:block;font-size:12.5px;color:var(--muted)}
+.bar{height:8px;background:#E8EDF5;border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--blue);border-radius:99px;transition:width .25s linear}
+.bar.g>i{background:var(--green)}
+
+/* device card */
+.dev-h{display:flex;gap:12px;align-items:flex-start}
+.dev-ic{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;color:var(--muted);flex:none}
+.dev-ic.usb{background:var(--blue-soft);color:var(--blue);border-color:transparent}
+.dev-h b{display:block;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.dev-h small{color:var(--muted);font-size:12.5px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.lock{display:flex;gap:8px;color:var(--muted);font-size:13px;margin-top:4px}
+.dev-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px}
+.link-btn{background:none;border:0;color:var(--blue);font-weight:600;cursor:pointer;padding:0;font-size:13px}
+
+/* lists */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:12px 2px;border-top:1px solid var(--line);text-decoration:none;color:inherit;cursor:pointer;background:none;border-left:0;border-right:0;border-bottom:0;width:100%;text-align:left}
+.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}
+.row .t b{display:block;font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.row .t span{display:block;color:var(--muted);font-size:12.5px}
+.row .chev{color:#A6B1C2}
+
+/* forms */
+label.f{display:block;font-weight:600;font-size:13.5px;margin:14px 0 6px}
+.inp,select.inp{width:100%;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;min-height:44px}
+.inp:focus{outline:3px solid #C6D5F7;border-color:var(--blue)}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:#fff}
+.opt.on{border-color:var(--blue);background:#F7FAFF;box-shadow:0 0 0 3px var(--blue-soft)}
+.opt.off{opacity:.55;cursor:not-allowed;background:#FAFBFC}
+.opt input{margin-top:3px;accent-color:var(--blue)}
+.opt b{display:block;font-size:14px}
+.opt span{display:block;font-size:12.5px;color:var(--muted)}
+.warn{background:var(--red-soft);border:1px solid #F4C2C2;color:#8E1C1C;border-radius:12px;padding:12px 14px;font-size:13.5px;font-weight:500;display:flex;gap:10px;margin:16px 0}
+.info{background:var(--blue-soft);border:1px solid #C6D5F7;color:#1B3F98;border-radius:12px;padding:12px 14px;font-size:13.5px;display:flex;gap:10px;margin:14px 0}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:12px 0;cursor:pointer}
+.check input{width:18px;height:18px;margin-top:2px;accent-color:var(--blue)}
+.switch{position:relative;width:44px;height:26px;flex:none}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.switch i{position:absolute;inset:0;background:#CBD5E1;border-radius:99px;transition:.2s;cursor:pointer}
+.switch i::after{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch input:checked+i{background:var(--blue)}
+.switch input:checked+i::after{transform:translateX(18px)}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.set-row:first-of-type{border-top:0}
+.set-row b{display:block;font-size:14px}
+.set-row span{display:block;color:var(--muted);font-size:12.5px}
+
+/* recovery result */
+.verdict{border-radius:14px;padding:16px;margin-top:16px}
+.verdict.bad{background:var(--red-soft);border:1px solid #F4C2C2}
+.verdict.good{background:var(--green-soft);border:1px solid #B4E6CF}
+.verdict .big{font-size:34px;font-weight:800;line-height:1}
+.verdict.bad .big,.verdict.bad h3{color:var(--red)}
+.verdict.good .big,.verdict.good h3{color:var(--green-ink)}
+.verdict h3{margin:6px 0 4px;font-size:16px}
+.types{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.type{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:13px}
+.type b{font-size:15px;margin-right:4px}
+.files{margin:10px 0 0;padding:0;list-style:none;font:12.5px/1.6 ui-monospace,Consolas,Menlo,monospace;color:#7A1F1F}
+
+/* progress */
+.pp{display:grid;grid-template-columns:320px minmax(0,1fr);gap:16px;align-items:start}
+.oplist .row.on{background:var(--blue-soft);border-radius:10px;padding-left:10px;padding-right:10px;border-top-color:transparent}
+.op-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.op-head h2{margin:0;font-size:17px}
+.tl{list-style:none;margin:0;padding:0}
+.tl li{display:flex;gap:14px;position:relative;padding:0 0 22px}
+.tl li:last-child{padding-bottom:0}
+.tl li::before{content:"";position:absolute;left:15px;top:32px;bottom:2px;width:2px;background:var(--line)}
+.tl li:last-child::before{display:none}
+.tl .st{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex:none;border:2px solid var(--line);background:#fff;color:#9AA6B8;z-index:1}
+.tl .done .st{background:var(--green);border-color:var(--green);color:#fff}
+.tl .running .st{border-color:var(--blue);color:var(--blue)}
+.tl .failed .st{background:var(--red);border-color:var(--red);color:#fff}
+.tl .body{flex:1;min-width:0;padding-top:4px}
+.tl .body b{font-size:14.5px}
+.tl .body em{font-style:normal;color:var(--muted);font-size:13px}
+.tl .body p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.tl .waiting .body b{color:var(--muted);font-weight:500}
+.metrics{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:13px;margin-top:8px}
+.metrics b{font-size:13px}
+.log{background:#0D1B2E;color:#C9D6EA;border-radius:12px;padding:12px 14px;font:11.5px/1.65 ui-monospace,Consolas,Menlo,monospace;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word}
+.log .ok{color:#6EE7B7}
+.log .ts{color:#7189AC}
+.done-card{background:var(--green-soft);border:1px solid #B4E6CF;border-radius:14px;padding:16px;margin-bottom:16px}
+.done-card h3{margin:0 0 4px;color:var(--green-ink);font-size:16px;display:flex;gap:8px;align-items:center}
+.done-card p{margin:0 0 12px;font-size:13.5px}
+
+/* report */
+.rep{max-width:860px}
+.rep h1{font-size:24px;margin:0}
+.rep .meta{color:var(--muted);font-size:13px;margin:4px 0 14px}
+.rep-ok{font-size:14.5px;margin:0 0 6px}
+.rep-ok b{color:var(--green-ink)}
+.rep-sim{background:var(--amber-soft);border:1px solid var(--amber-line);color:#6B4A00;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.rep-real{background:var(--navy);color:#fff;border-radius:10px;padding:10px 12px;font-size:13px;margin:10px 0}
+.rep h3{font-size:16px;margin:22px 0 8px}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t td,table.t th{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}
+table.t th{color:var(--muted);font-weight:500;font-size:12.5px;background:#F7F9FC}
+table.kvt td:first-child{color:var(--muted);width:36%;font-size:12.5px}
+table.kvt td:last-child{overflow-wrap:anywhere}
+.rep .note{color:var(--muted);font-size:12.5px;margin-top:10px}
+.replog{font-size:12px;color:var(--muted)}
+.replog p{margin:0 0 6px;overflow-wrap:anywhere}
+.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.filters .inp{flex:1 1 200px;width:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:8px 12px;cursor:pointer;font-size:13.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--blue-soft);color:var(--blue)}
+
+/* modal + toast */
+.ov{position:fixed;inset:0;background:rgba(16,41,68,.45);display:grid;place-items:center;z-index:100;padding:16px;animation:fade .2s}
+.modal{background:#fff;border-radius:18px;max-width:520px;width:100%;max-height:86vh;overflow:auto;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 4px;font-size:18px}
+.toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;z-index:120;display:grid;gap:8px;width:min(92vw,420px)}
+.toast{background:var(--navy);color:#fff;border-radius:12px;padding:11px 14px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.2);display:flex;gap:10px;align-items:center;animation:fade .2s}
+.toast.ok svg{color:#6EE7B7}
+.toast.err{background:#7F1D1D}
+.drawer{position:fixed;inset:0;z-index:90;background:rgba(16,41,68,.45);animation:fade .15s}
+.drawer .side{display:flex;box-shadow:0 0 40px rgba(0,0,0,.25)}
+
+/* ---------- mobile ---------- */
+@media (max-width:900px){
+  body > .side{display:none}
+  .topbar{display:flex;position:sticky;top:0;z-index:50;height:var(--top);background:rgba(255,255,255,.96);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);align-items:center;gap:10px;padding:0 12px;padding-top:env(safe-area-inset-top)}
+  .topbar .brand{padding:0;flex:1;min-width:0}
+  .topbar .logo{width:32px;height:32px}
+  .topbar .brand b{font-size:16px}
+  .icon-btn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;cursor:pointer;flex:none}
+  .main{margin-left:0;padding:16px 14px calc(var(--tabs) + 28px + env(safe-area-inset-bottom))}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid var(--line);height:calc(var(--tabs) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom)}
+  .tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:600;color:var(--muted);text-decoration:none;position:relative}
+  .tabs a.on{color:var(--blue)}
+  .tabs a .count{position:absolute;top:7px;left:calc(50% + 6px);background:var(--blue);color:#fff;border-radius:99px;font-size:10px;min-width:16px;height:16px;display:grid;place-items:center;padding:0 4px}
+  .ph h1{font-size:22px}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g2,.pp{grid-template-columns:1fr}
+  .gd{grid-template-columns:1fr}
+  .stat{padding:12px;gap:10px}
+  .stat .ic{width:36px;height:36px}
+  .stat b{font-size:21px}
+  .card{padding:16px}
+  .hero{padding:18px}
+  .hero h2{font-size:19px}
+  .toasts{bottom:calc(var(--tabs) + 14px + env(safe-area-inset-bottom))}
+  .ph .btn span.lbl{display:none}
+}
+@media (max-width:380px){ .kv{grid-template-columns:1fr} .dev-act{grid-template-columns:1fr} }
+
+/* ---------- print (report PDF) ---------- */
+@media print{
+  body{background:#fff}
+  .side,.topbar,.tabs,.banner,.noprint,.toasts{display:none!important}
+  .main{margin:0;padding:0}
+  .card{box-shadow:none;border:0;padding:0}
+}
+</style>
+</head>
+<body>
+
+<noscript><p style="padding:20px">This interactive demo needs JavaScript turned on.</p></noscript>
+
+<!-- desktop sidebar -->
+<aside class="side" id="side"></aside>
+
+<!-- mobile top bar -->
+<header class="topbar">
+  <button class="icon-btn" type="button" data-act="drawer" aria-label="Open menu"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+  <div class="brand"><div class="logo" aria-hidden="true"></div><div><b>ReTrust</b></div></div>
+  <span class="demo-pill" data-act="about" role="button" tabindex="0">Demo Mode</span>
+</header>
+
+<main class="main" id="main" tabindex="-1"></main>
+
+<!-- mobile tab bar -->
+<nav class="tabs" id="tabs" aria-label="Main"></nav>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<div id="layer"></div>
+
+<script>
+"use strict";
+(function(){
+
+/* =====================================================================
+   Icons (inline SVG, no external assets)
+   ===================================================================== */
+const P = {
+  shield:'<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/>',
+  shieldCheck:'<path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',
+  hdd:'<path d="M3 13l2.5-7h13L21 13"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01"/>',
+  scan:'<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/>',
+  eraser:'<path d="M7 21h10"/><path d="M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L12 18H8.5z"/><path d="M9.5 10.5l5 5"/>',
+  pulse:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+  file:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  usb:'<circle cx="7" cy="17" r="2"/><path d="M8.5 15.5L17 7M14 6l4 4M15 5l4-1-1 4"/><path d="M12 12l-2.5-2.5M14 14l2 1"/>',
+  server:'<rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+  refresh:'<path d="M20 11a8 8 0 0 0-14.6-4.4L4 8M4 4v4h4M4 13a8 8 0 0 0 14.6 4.4L20 16M20 20v-4h-4"/>',
+  loader:'<path d="M12 3a9 9 0 1 0 9 9"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  alert:'<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17h.01"/>',
+  plug:'<path d="M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"/>',
+  download:'<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>',
+  print:'<path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/>',
+  recycle:'<path d="M7 19H4.8a1.8 1.8 0 0 1-1.6-2.7L7 10"/><path d="M11 19h8.2a1.8 1.8 0 0 0 1.6-2.7L18.5 12"/><path d="M14 16l-3 3 3 3"/><path d="M8.3 6.7l1.1-1.9a1.8 1.8 0 0 1 3.1 0l3.8 6.5"/><path d="M13.4 11.2l2.9.1.6-3"/><path d="M4.3 13.2L7 10l2.8 2"/>',
+  play:'<path d="M7 4l13 8-13 8z"/>',
+  back:'<path d="M15 6l-6 6 6 6"/>'
+};
+const ic = (n, cls) => `<svg class="i${cls ? " " + cls : ""}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ""}</svg>`;
+const LOGO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.2-4.6" fill="none" stroke="#20B879" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* =====================================================================
+   Helpers
+   ===================================================================== */
+const $ = (s, r) => (r || document).querySelector(s);
+const esc = (v) => String(v == null ? "" : v).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const isoNow = (d) => (d || new Date()).toISOString().replace(/\.\d{3}Z$/, "+00:00");
+const hex = (n) => Array.from({length:n}, () => "0123456789abcdef"[Math.floor(Math.random()*16)]).join("");
+function fmtDate(iso){
+  const d = new Date(iso); if (isNaN(d)) return "-";
+  return d.toLocaleString("en-US",{month:"short",day:"numeric",year:"numeric",hour:"numeric",minute:"2-digit"});
+}
+function fmtDur(sec){ sec = Math.max(0, Math.round(sec)); const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return h ? `${h}h ${String(m).padStart(2,"0")}m ${String(s).padStart(2,"0")}s` : `${m}m ${String(s).padStart(2,"0")}s`; }
+function fmtGB(bytes, digits){ const gb = bytes/1e9; if (gb >= 100) return Math.round(gb) + " GB"; return gb.toFixed(digits == null ? 1 : digits) + " GB"; }
+function reportId(d){ const p = (n) => String(n).padStart(2,"0");
+  return `RPT-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}-${hex(6).toUpperCase()}`; }
+const clone = (o) => JSON.parse(JSON.stringify(o));
+const FRAMED = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+/* =====================================================================
+   Mock data store (in memory, saved to localStorage when available)
+   ===================================================================== */
+const STORE_KEY = "retrust-demo-v1";
+const FLASH_NOTE = "Flash memory uses wear levelling and spare blocks that the host cannot address; a logical overwrite cannot guarantee that every physical flash cell was erased.";
+const HDD_NOTE = "Single-pass overwrite of all user-addressable sectors (consistent with NIST SP 800-88 'Clear' for magnetic media). Sectors remapped by the drive firmware are not addressable and are not covered.";
+
+function seedDevices(){
+  return [
+    { id:"d0", disk:0, name:"NVMe SK hynix BC711 HFM512GD3JX013N", type:"Internal System Drive", kind:"system",
+      capacity:512110190592, fs:"FAT32, NTFS", letters:"C:", bus:"NVMe", media:"SSD", manufacturer:"SK hynix",
+      serial:"(hidden in demo)", uniqueId:"-", pnp:"SCSI\\DISK&VEN_NVME&PROD_SKHYNIX_BC711", protected:true,
+      reason:"This disk holds Windows system or boot data." },
+    { id:"d1", disk:1, name:"General UDisk", type:"USB Flash Drive", kind:"usb_flash",
+      capacity:4030000000, fs:"FAT32", letters:"E:", bus:"USB", media:"Unspecified", manufacturer:"General",
+      serial:"Not reported", uniqueId:"USBSTOR\\DISK&VEN_GENERAL&PROD_UDISK&REV_5.00\\6&13635FFA&0&_&0",
+      pnp:"USBSTOR\\DISK&VEN_GENERAL&PROD_UDISK&REV_5.00\\6&13635FFA&0&_&0", protected:false,
+      sanitized:false, residual:{ jpg:1, png:1, pdf:1, areas:6, areasTotal:960,
+        files:["recovered_0001.jpg","recovered_0002.png","recovered_0003.pdf"] },
+      realRef:"The recorded hardware run on this 4 GB drive took 27m 38s." },
+    { id:"d2", disk:2, name:"Hitachi HDD (USB enclosure)", type:"External HDD", kind:"external_hdd",
+      capacity:298000000000, fs:"NTFS", letters:"F:", bus:"USB", media:"HDD", manufacturer:"Hitachi",
+      serial:"SIM-HDD-0002", uniqueId:"SIM-UID-HDD-0002", pnp:"USBSTOR\\DISK&VEN_HITACHI&PROD_EXTERNAL\\SIM0002&0", protected:false,
+      sanitized:false, residual:{ jpg:2, png:1, pdf:2, areas:37, areasTotal:70943,
+        files:["recovered_0001.jpg","recovered_0002.jpg","recovered_0003.png","recovered_0004.pdf","recovered_0005.pdf"] },
+      realRef:"Our command-line DiskPart run on a 300 GB HDD took 1h 51m 06s." }
+  ];
+}
+const EXTRA_DEVICE = { id:"d3", disk:3, name:"SanDisk Cruzer Blade 16GB", type:"USB Flash Drive", kind:"usb_flash",
+  capacity:15610000000, fs:"FAT32", letters:"G:", bus:"USB", media:"Removable", manufacturer:"SanDisk",
+  serial:"SIM-SNDK-0003", uniqueId:"SIM-UID-SNDK-0003", pnp:"USBSTOR\\DISK&VEN_SANDISK&PROD_CRUZER_BLADE\\SIM0003&0", protected:false,
+  sanitized:false, residual:{ jpg:2, png:0, pdf:2, areas:14, areasTotal:3717,
+    files:["recovered_0001.jpg","recovered_0002.jpg","recovered_0003.pdf","recovered_0004.pdf"] } };
+
+// The real hardware run, transcribed from report RPT-20261205-163636-A95365.
+const REAL_REPORT = {
+  id:"RPT-20261205-163636-A95365", real:true, mode:"hardware", generated:"2026-12-05T14:36:36+00:00",
+  opId:"op-3f7ed5d21c60", opType:"Sanitization", workflow:"usb_flash",
+  start:"2026-12-05T14:08:58+00:00", end:"2026-12-05T14:36:36+00:00", duration:"27m 38s",
+  operator:"-", org:"-", app:"ReTrust 1.0.0", status:"Completed",
+  summary:"Sanitization completed successfully. Your USB flash drive is formatted (FAT32) and ready to use as drive E:.",
+  device:{ name:"General UDisk", type:"USB Flash Drive", disk:1, capacity:"4.03 GB", serial:"Not reported",
+    uniqueId:"USBSTOR\\DISK&VEN_GENERAL&PROD_UDISK&REV_5.00\\6&13635FFA&0&_&0",
+    pnp:"USBSTOR\\DISK&VEN_GENERAL&PROD_UDISK&REV_5.00\\6&13635FFA&0&_&0", bus:"USB", media:"Unspecified", manufacturer:"General" },
+  method:"Single-pass zero overwrite (DiskPart clean all)", layout:"MBR", fs:"FAT32", letter:"E",
+  stages:[
+    ["Device validation","Succeeded","Device identity and eligibility confirmed."],
+    ["Sanitization","Succeeded","Every addressable sector was overwritten. Windows reports no partitions on the device."],
+    ["Partition creation","Succeeded","MBR layout with primary partition 1 created."],
+    ["Formatting","Succeeded","Formatted as FAT32 and drive letter assigned."],
+    ["Filesystem verification","Succeeded","Windows confirms a healthy FAT32 volume on drive E:."]
+  ],
+  note:FLASH_NOTE,
+  logs:[
+    "2026-12-05T14:08:58+00:00 INFO Sanitization requested for Disk 1 (General UDisk); workflow=usb_flash; method=diskpart_clean_all; backend=hardware",
+    "2026-12-05T14:08:58+00:00 INFO Stage started: Device validation",
+    "2026-12-05T14:09:09+00:00 INFO Stage succeeded: Device validation - Device identity and eligibility confirmed.",
+    "2026-12-05T14:09:09+00:00 INFO Stage started: Sanitization",
+    "2026-12-05T14:35:58+00:00 INFO Stage succeeded: Sanitization - Every addressable sector was overwritten. Windows reports no partitions on the device.",
+    "2026-12-05T14:35:58+00:00 INFO Stage started: Partition creation",
+    "2026-12-05T14:36:09+00:00 INFO Stage succeeded: Partition creation - MBR layout with primary partition 1 created.",
+    "2026-12-05T14:36:09+00:00 INFO Stage started: Formatting",
+    "2026-12-05T14:36:18+00:00 INFO Stage succeeded: Formatting - Formatted as FAT32 and drive letter assigned.",
+    "2026-12-05T14:36:18+00:00 INFO Stage started: Filesystem verification",
+    "2026-12-05T14:36:36+00:00 INFO Stage succeeded: Filesystem verification - Windows confirms a healthy FAT32 volume on drive E:.",
+    "2026-12-05T14:36:36+00:00 INFO Stage started: Report generation"
+  ]
+};
+const REAL_OP = { id:"op-3f7ed5d21c60", type:"sanitization", real:true, deviceId:"d1", deviceName:"General UDisk", deviceType:"USB Flash Drive", disk:1,
+  status:"completed", start:REAL_REPORT.start, end:REAL_REPORT.end, reportId:REAL_REPORT.id,
+  stages:[
+    {name:"Device validation",status:"done",detail:"Device identity and eligibility confirmed."},
+    {name:"Sanitization",status:"done",detail:"Every addressable sector was overwritten. Windows reports no partitions on the device."},
+    {name:"Partition creation",status:"done",detail:"MBR layout with primary partition 1 created."},
+    {name:"Formatting",status:"done",detail:"Formatted as FAT32 and drive letter assigned."},
+    {name:"Filesystem verification",status:"done",detail:"Windows confirms a healthy FAT32 volume on drive E:."},
+    {name:"Report generation",status:"done",detail:"Report RPT-20261205-163636-A95365 generated."}
+  ], logs:REAL_REPORT.logs.slice() };
+
+function freshState(){
+  return { v:1, devices:seedDevices(), ops:[clone(REAL_OP)], reports:[clone(REAL_REPORT)],
+    settings:{ speed:"fast", operator:"", org:"", autoVerify:true, notify:true },
+    ui:{ bannerHidden:false, recDevice:"d1", sanDevice:"d1", repFilter:"all", repQuery:"" },
+    tour:{ check1:false, sanitize:false, check2:false, report:false } };
+}
+let S;
+let storageOK = true;
+function load(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) {
+      const s = JSON.parse(raw);
+      if (s && s.v === 1 && Array.isArray(s.devices) && Array.isArray(s.ops) && Array.isArray(s.reports)) {
+        // An operation cannot keep running across a page reload: drop it.
+        s.ops = s.ops.filter((o) => o.status !== "running");
+        S = s; return;
+      }
+    }
+  } catch (e) { storageOK = false; }
+  S = freshState();
+}
+function save(){
+  if (!storageOK) return;
+  try {
+    const copy = Object.assign({}, S, { ops: S.ops.filter((o) => o.status !== "running").map((o) => { const c = Object.assign({}, o); delete c.engine; return c; }) });
+    localStorage.setItem(STORE_KEY, JSON.stringify(copy));
+  } catch (e) { storageOK = false; }
+}
+
+/* =====================================================================
+   Event bus (stands in for the WebSocket live-progress channel)
+   ===================================================================== */
+const bus = { subs:[], on(f){ this.subs.push(f); }, emit(t, d){ for (const f of this.subs) { try { f(t, d); } catch (e) { /* keep others alive */ } } } };
+
+/* =====================================================================
+   Mock API: same shapes the FastAPI backend serves, answered in-browser
+   ===================================================================== */
+const latency = () => sleep(220 + Math.random()*380);
+const activeOp = () => S.ops.find((o) => o.status === "running");
+const getDev = (id) => S.devices.find((d) => d.id === id);
+class ApiError extends Error { constructor(status, msg){ super(msg); this.status = status; } }
+
+const api = {
+  async devices(){ await latency(); return clone(S.devices); },
+  async plugIn(){
+    await sleep(900);
+    if (getDev(EXTRA_DEVICE.id)) throw new ApiError(409, "That demo drive is already connected.");
+    S.devices.push(clone(EXTRA_DEVICE)); save(); bus.emit("devices"); return clone(EXTRA_DEVICE);
+  },
+  async startRecovery(deviceId){
+    await latency();
+    const d = getDev(deviceId);
+    if (!d) throw new ApiError(404, "That device is no longer connected.");
+    if (d.protected) throw new ApiError(403, "Protected system drives are never scanned.");
+    if (activeOp()) throw new ApiError(409, "Another operation is already running. Wait for it to finish.");
+    const op = newOp("recovery", d);
+    const secs = d.kind === "external_hdd" ? 8 : 5;
+    op.stages = [
+      { key:"read", name:"Reading drive (read-only)", dur:secs*0.8, status:"waiting", detail:"Scanning every area for JPG, PNG and PDF signatures." },
+      { key:"rebuild", name:"Rebuilding files", dur:secs*0.2, status:"waiting", detail:"Trying to rebuild the files that were found." }
+    ];
+    log(op, `INFO Recovery check requested for Disk ${d.disk} (${d.name}); mode=read_only; signatures=jpg,png,pdf; backend=simulation`);
+    startEngine(op); return clone(op);
+  },
+  async startSanitization(body){
+    await latency();
+    const d = getDev(body.deviceId);
+    if (!d) throw new ApiError(404, "That device is no longer connected.");
+    if (d.protected) throw new ApiError(403, "System drives are protected and can never be sanitized.");
+    if (body.confirm !== "ERASE") throw new ApiError(400, "Type ERASE to confirm.");
+    if (activeOp()) throw new ApiError(409, "Another operation is already running. Wait for it to finish.");
+    const op = newOp("sanitization", d);
+    const L = d.letters.replace(":","") || "E";
+    op.cfg = { layout: body.layout, fs: body.fs, letter: L, method:"Single-pass zero overwrite (DiskPart clean all)" };
+    op.reportId = reportId(new Date());
+    const big = d.kind === "external_hdd" ? 15 : 11;
+    op.stages = [
+      { key:"validate", name:"Device validation", dur:1.6, status:"waiting", run:"Checking device identity and eligibility...", detail:"Device identity and eligibility confirmed." },
+      { key:"wipe", name:"Sanitization", dur:big, status:"waiting", run:"Overwriting every sector with zeros...", detail:"Every addressable sector was overwritten. Windows reports no partitions on the device.", bytes:true },
+      { key:"part", name:"Partition creation", dur:1.4, status:"waiting", run:`Creating ${body.layout} layout...`, detail:`${body.layout} layout with primary partition 1 created.` },
+      { key:"format", name:"Formatting", dur:1.8, status:"waiting", run:`Formatting as ${body.fs}...`, detail:`Formatted as ${body.fs} and drive letter assigned.` },
+      { key:"verify", name:"Filesystem verification", dur:body.autoVerify ? 1.4 : 0.4, status:"waiting", run:"Checking the new volume...", detail:`The simulated storage layer confirms a healthy ${body.fs} volume on drive ${L}:.` },
+      { key:"report", name:"Report generation", dur:1.0, status:"waiting", run:"Writing PDF and JSON report...", detail:`Report ${op.reportId} generated.` }
+    ];
+    op.operator = body.operator || "-"; op.org = body.org || "-";
+    log(op, `INFO Sanitization requested for Disk ${d.disk} (${d.name}); workflow=${d.kind}; method=diskpart_clean_all; backend=simulation`);
+    startEngine(op); return clone(op);
+  },
+  async report(id){ await sleep(150); const r = S.reports.find((x) => x.id === id); if (!r) throw new ApiError(404, "Report not found."); return clone(r); }
+};
+
+function newOp(type, d){
+  const op = { id:"op-" + hex(12), type, real:false, deviceId:d.id, deviceName:d.name, deviceType:d.type, disk:d.disk,
+    status:"running", start:isoNow(), end:null, stages:[], logs:[] };
+  S.ops.unshift(op);
+  return op;
+}
+function log(op, msg){ op.logs.push(`${isoNow()} ${msg}`); if (op.logs.length > 200) op.logs.shift(); }
+
+/* ---- operation engine: advances stages on a clock, emits progress events ---- */
+const speedFactor = () => S.settings.speed === "slow" ? 2.2 : 1;
+let engineTimer = null;
+function startEngine(op){
+  const f = speedFactor();
+  op.engine = { t0: performance.now(), plan: op.stages.map((s) => s.dur * 1000 * f), seen: -1 };
+  bus.emit("op", op);
+  if (!engineTimer) engineTimer = setInterval(tick, 200);
+}
+function tick(){
+  const op = activeOp();
+  if (!op || !op.engine) { clearInterval(engineTimer); engineTimer = null; return; }
+  const el = performance.now() - op.engine.t0;
+  let acc = 0, cur = op.stages.length;
+  for (let i = 0; i < op.stages.length; i++) {
+    const s = op.stages[i], d = op.engine.plan[i];
+    if (el >= acc + d) { s.status = "done"; s.progress = 1; }
+    else if (el >= acc) { s.status = "running"; s.progress = (el - acc) / d; if (cur === op.stages.length) cur = i; }
+    else { s.status = "waiting"; s.progress = 0; }
+    acc += d;
+  }
+  // logs for stage transitions
+  for (let i = 0; i <= Math.min(cur, op.stages.length - 1); i++) {
+    if (op.engine.seen < i) {
+      if (i > 0) { const p = op.stages[i-1]; log(op, `INFO Stage succeeded: ${p.name} - ${p.detail}`); }
+      log(op, `INFO Stage started: ${op.stages[i].name}`);
+      op.engine.seen = i;
+    }
+  }
+  const d = getDev(op.deviceId);
+  if (op.type === "recovery" && d) {
+    const s = op.stages[0];
+    const done = Math.floor((s.progress || 0) * d.capacity);
+    op.metric = { pct: (op.stages[0].status === "done" ? 100 : (s.progress||0)*100), bytes: s.status === "done" ? d.capacity : done, total: d.capacity };
+  }
+  if (op.type === "sanitization" && d) {
+    const s = op.stages[1];
+    op.metric = { pct: s.status === "done" ? 100 : (s.progress||0)*100, bytes: s.status === "done" ? d.capacity : Math.floor((s.progress||0)*d.capacity), total:d.capacity };
+  }
+  op.elapsed = el / 1000;
+  if (cur >= op.stages.length) finish(op);
+  bus.emit("op", op);
+}
+function finish(op){
+  const last = op.stages[op.stages.length - 1];
+  log(op, `INFO Stage succeeded: ${last.name} - ${last.detail}`);
+  op.status = "completed"; op.end = isoNow(); op.elapsed = (performance.now() - op.engine.t0)/1000; delete op.engine;
+  const d = getDev(op.deviceId);
+  if (op.type === "recovery") {
+    const r = d && !d.sanitized && d.residual ? d.residual : { jpg:0, png:0, pdf:0, areas:0, areasTotal: d && d.residual ? d.residual.areasTotal : 960, files:[] };
+    const n = r.jpg + r.png + r.pdf;
+    op.result = { files:n, jpg:r.jpg, png:r.png, pdf:r.pdf, areas:r.areas, areasTotal:r.areasTotal, list:r.files.slice(), clean:n === 0, afterSanitize: !!(d && d.sanitized) };
+    log(op, n ? `WARN Files recoverable: ${n}. RESULT: DATA WAS RECOVERED - the drive is NOT clean.` : "INFO Files recoverable: 0. RESULT: NOTHING RECOVERED - the drive is clean.");
+    if (n) S.tour.check1 = true; else if (op.result.afterSanitize) S.tour.check2 = true;
+    if (route().page === "recovery") scrollToResult();
+    toast(n ? `${n} recoverable files found on ${op.deviceName}` : `Clean: 0 recoverable files on ${op.deviceName}`, n ? "err" : "ok");
+  } else {
+    if (d) { d.sanitized = true; d.fs = op.cfg.fs; d.letters = op.cfg.letter + ":"; d.lastReport = op.reportId; }
+    S.reports.unshift(buildReport(op, d));
+    S.tour.sanitize = true;
+    toast(`Sanitization completed · ${op.deviceName}`, "ok");
+  }
+  save();
+  bus.emit("devices");
+}
+function buildReport(op, d){
+  const fs = op.cfg.fs, L = op.cfg.letter;
+  const kindLabel = d.kind === "external_hdd" ? "external HDD" : "USB flash drive";
+  return {
+    id:op.reportId, real:false, mode:"simulation", generated:op.end, opId:op.id, opType:"Sanitization", workflow:d.kind,
+    start:op.start, end:op.end, duration:fmtDur(op.elapsed) + " (accelerated demo)", operator:op.operator, org:op.org, app:"ReTrust 1.0.0 · web demo", status:"Completed",
+    summary:`Sanitization completed successfully. Your ${kindLabel} is formatted (${fs}) and ready to use as drive ${L}:.`,
+    device:{ name:d.name, type:d.type, disk:d.disk, capacity:fmtGB(d.capacity, 2), serial:d.serial, uniqueId:d.uniqueId, pnp:d.pnp, bus:d.bus, media:d.media, manufacturer:d.manufacturer },
+    method:op.cfg.method, layout:op.cfg.layout, fs, letter:L,
+    stages: op.stages.filter((s) => s.key !== "report").map((s) => [s.name, "Succeeded", s.detail]),
+    note: d.kind === "external_hdd" ? HDD_NOTE : FLASH_NOTE,
+    realRef: d.realRef || "",
+    logs: op.logs.slice(-14)
+  };
+}
+
+/* =====================================================================
+   UI: toasts, modals, drawer
+   ===================================================================== */
+function toast(msg, kind){
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  el.innerHTML = ic(kind === "err" ? "alert" : "check") + `<span>${esc(msg)}</span>`;
+  $("#toasts").append(el);
+  setTimeout(() => el.remove(), 3600);
+}
+function modal(html){
+  $("#layer").innerHTML = `<div class="ov" data-act="close-ov"><div class="modal fade" role="dialog" aria-modal="true">${html}</div></div>`;
+  const first = $("#layer .modal button, #layer .modal a"); if (first) first.focus();
+}
+function closeLayer(){ $("#layer").innerHTML = ""; }
+
+function aboutModal(){
+  modal(`<h2>Interactive Demo Mode</h2>
+    <p class="muted small" style="margin:0 0 12px">You are using a self-contained copy of the ReTrust web app. Everything runs in your browser.</p>
+    <div class="info">${ic("info")}<div>All drives, scans and wipes here are <b>simulated</b> and sped up. Nothing on your phone or any real drive is read or erased.</div></div>
+    <p class="small"><b>What is real:</b> the screens and workflow mirror ReTrust 1.0.0 (React + FastAPI). The report marked <span class="chip real">Real hardware run</span> is transcribed from our actual test on a 4 GB USB drive (27m 38s, DiskPart clean all, FAT32).</p>
+    <p class="small"><b>What is simulated:</b> every new scan, sanitization and report you create in this demo.</p>
+    <div class="btn-row" style="margin-top:14px"><button class="btn pri" data-act="close">Got it</button></div>`);
+}
+
+/* =====================================================================
+   Shell (sidebar, tabs)
+   ===================================================================== */
+const NAV = [
+  ["dashboard","Dashboard","grid"],["devices","Connected Devices","hdd"],["recovery","Recovery","scan"],
+  ["sanitize","Sanitization","eraser"],["progress","Live Progress","pulse"],["reports","Reports","file"],["settings","Settings","gear"]
+];
+const TABS = [["dashboard","Home","grid"],["recovery","Recovery","scan"],["sanitize","Sanitize","eraser"],["progress","Progress","pulse"],["reports","Reports","file"]];
+function sideHTML(active){
+  const n = S.ops.filter((o) => o.status === "running").length;
+  return `<div class="brand"><div class="logo">${LOGO}</div><div><b>ReTrust</b><small>Storage recovery &amp; sanitization</small></div></div>
+  <nav class="nav">${NAV.map(([k,l,i]) => `<a href="#/${k}" class="${active===k?"on":""}">${ic(i)}<span>${l}</span>${k==="progress"&&n?`<span class="count">${n}</span>`:""}</a>`).join("")}</nav>
+  <div class="side-foot">
+    <div><span class="demo-pill" data-act="about" role="button" tabindex="0">Interactive Demo Mode</span></div>
+    <div><span class="dot" style="background:var(--green)"></span>Running in your browser</div>
+    <div><span class="dot" style="background:#E0A800"></span>Simulation mode · simulated data</div>
+    <div>Version 1.0.0 · demo build</div>
+  </div>`;
+}
+function renderShell(active){
+  $("#side").innerHTML = sideHTML(active);
+  const n = S.ops.filter((o) => o.status === "running").length;
+  $("#tabs").innerHTML = TABS.map(([k,l,i]) => `<a href="#/${k}" class="${active===k?"on":""}">${ic(i)}<span>${l}</span>${k==="progress"&&n?`<span class="count">${n}</span>`:""}</a>`).join("");
+  const tl = $(".topbar .logo"); if (tl && !tl.innerHTML) tl.innerHTML = LOGO;
+}
+function bannerHTML(){
+  if (S.ui.bannerHidden) return "";
+  return `<div class="banner fade" role="note">${ic("info")}<p><b>Interactive Demo Mode · simulated data.</b> Tap around freely: drives, scans and wipes are simulated and sped up. Nothing real is erased.</p><button class="x" data-act="hide-banner" aria-label="Dismiss">×</button></div>`;
+}
+
+/* =====================================================================
+   Pages
+   ===================================================================== */
+function statusChip(status){
+  if (status === "completed") return `<span class="chip ok">Completed</span>`;
+  if (status === "running") return `<span class="chip run">${ic("loader","spin")}Running</span>`;
+  if (status === "failed") return `<span class="chip bad">Failed</span>`;
+  return `<span class="chip">${esc(status)}</span>`;
+}
+function opTitle(o){ return `${o.type === "recovery" ? "Recovery" : "Sanitization"} · ${esc(o.deviceName)}`; }
+function opRow(o){
+  return `<a class="row" href="#/progress/${esc(o.id)}"><div class="t"><b>${opTitle(o)}</b><span>${fmtDate(o.start)}${o.real ? " · real hardware run" : ""}</span></div>${statusChip(o.status)}${ic("chev","chev")}</a>`;
+}
+function repRow(r){
+  return `<a class="row" href="#/report/${esc(r.id)}"><div class="t"><b>${esc(r.id)}</b><span>Sanitization · ${esc(r.device.name)} · ${fmtDate(r.generated)}</span></div>${r.real?`<span class="chip real">Real</span>`:`<span class="chip amb">Demo</span>`}<span class="chip ok">${esc(r.status)}</span>${ic("chev","chev")}</a>`;
+}
+function devCard(d){
+  const usb = d.kind !== "system";
+  const chips = d.protected
+    ? `<span class="chip">${ic("lock")}Protected</span><span class="chip">Connected</span>`
+    : `<span class="chip ok">${ic("shieldCheck")}Eligible</span><span class="chip">Connected</span>${d.sanitized?`<span class="chip ok">${ic("check")}Sanitized</span>`:""}`;
+  return `<div class="card fade">
+    <div class="dev-h"><div class="dev-ic ${usb?"usb":""}">${ic(d.kind==="usb_flash"?"usb":d.kind==="external_hdd"?"hdd":"server")}</div>
+      <div style="min-width:0"><b>${esc(d.name)}</b><small>Disk ${d.disk} · ${esc(d.type)}</small></div></div>
+    <div class="chips">${chips}</div>
+    <div class="kv"><div><span>Capacity</span><b>${fmtGB(d.capacity)}</b></div><div><span>Filesystem</span><b>${esc(d.fs)}</b></div>
+      <div><span>Type</span><b>${esc(d.type)}</b></div><div><span>Drive letters</span><b>${esc(d.letters)}</b></div></div>
+    ${d.protected ? `<div class="lock">${ic("lock")}<span>${esc(d.reason)}</span></div>`
+      : `<div class="dev-act"><button class="btn" data-act="go-recover" data-id="${d.id}">${ic("scan")}Recover Data</button><button class="btn pri" data-act="go-sanitize" data-id="${d.id}">${ic("eraser")}Sanitize Device</button></div>`}
+    <div style="margin-top:12px"><button class="link-btn" data-act="dev-detail" data-id="${d.id}">Device details</button></div>
+  </div>`;
+}
+
+function tourHTML(){
+  const t = S.tour;
+  const steps = [
+    ["check1","Check the USB for leftover data","A read-only scan looks for photos and PDFs that can still be rebuilt.","tour-1","Run check"],
+    ["sanitize","Sanitize it","Overwrite every sector, rebuild the partition, format, verify.","tour-2","Sanitize"],
+    ["check2","Prove it: scan again","The same recovery check after the wipe should find nothing.","tour-3","Re-check"],
+    ["report","Open the report","The evidence that lets someone reuse, donate or resell the drive.","tour-4","Open"]
+  ];
+  let nextFound = false;
+  const items = steps.map(([k,b,s,act,btn],i) => {
+    const done = t[k]; let cls = done ? "done" : "";
+    if (!done && !nextFound) { cls = "next"; nextFound = true; }
+    return `<li class="${cls}"><div class="num">${done ? ic("check") : i+1}</div><div class="t"><b>${b}</b><span>${s}</span></div>${done?"":`<button class="btn sm ${cls==="next"?"pri":""}" data-act="${act}">${btn}</button>`}</li>`;
+  }).join("");
+  const all = steps.every(([k]) => t[k]);
+  return `<section class="card tour fade"><div class="tour-h"><h2>${ic("play")} 60-second guided demo</h2>${all?`<button class="link-btn" data-act="tour-reset">Run again</button>`:""}</div>
+    <p class="muted small" style="margin:0">${all ? "Done! That is the full ReTrust loop: find the risk, remove it, prove it, document it." : "Follow the steps on the USB drive we tested in real life (simulated here)."}</p>
+    <ol class="steps">${items}</ol></section>`;
+}
+
+function pageDashboard(){
+  const conn = S.devices.length, elig = S.devices.filter((d) => !d.protected).length;
+  const act = S.ops.filter((o) => o.status === "running").length;
+  return `${bannerHTML()}
+  <section class="hero fade"><svg class="bg i" viewBox="0 0 24 24" style="stroke:#fff">${P.recycle}</svg>
+    <div class="tag">SECURE. VERIFY. REUSE.</div>
+    <h2>A privacy problem becomes an environmental problem.</h2>
+    <p>People keep old drives in drawers because they fear their data. ReTrust wipes them, proves nothing can be recovered, and issues a report so the device can be reused.</p></section>
+  <div class="ph"><div><h1>Dashboard</h1><p>Connected storage devices and recent activity</p></div>
+    <button class="btn" data-act="refresh">${ic("refresh")}<span class="lbl">Refresh</span></button></div>
+  <div class="grid g4">
+    ${[["hdd",conn,"Connected Devices"],["shield",elig,"Eligible Devices"],["pulse",act,"Active Operations"],["file",S.reports.length,"Generated Reports"]]
+      .map(([i,n,l]) => `<div class="card stat"><div class="ic">${ic(i)}</div><div><b>${n}</b><span>${l}</span></div></div>`).join("")}
+  </div>
+  <div style="margin-top:16px">${tourHTML()}</div>
+  <div class="sec-t">Connected Devices</div>
+  <div class="grid gd">${S.devices.map(devCard).join("")}</div>
+  <div class="grid g2" style="margin-top:16px">
+    <section class="card"><h2>Recent Operations</h2><div class="rows">${S.ops.slice(0,5).map(opRow).join("") || `<div class="empty">No operations yet.</div>`}</div></section>
+    <section class="card"><h2>Recent Reports</h2><div class="rows">${S.reports.slice(0,5).map(repRow).join("") || `<div class="empty">No reports yet.</div>`}</div></section>
+  </div>`;
+}
+
+function pageDevices(){
+  return `${bannerHTML()}<div class="ph"><div><h1>Connected Devices</h1><p>Drives are discovered and classified automatically. The system drive is always protected.</p></div>
+    <button class="btn" data-act="refresh">${ic("refresh")}<span class="lbl">Refresh</span></button></div>
+    <div class="grid gd">${S.devices.map(devCard).join("")}</div>
+    <div class="card" style="margin-top:16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px"><b>Try automatic discovery</b><div class="muted small">Simulate plugging a new USB stick into the computer.</div></div>
+      <button class="btn" data-act="plug" ${getDev(EXTRA_DEVICE.id)?"disabled":""}>${ic("plug")}${getDev(EXTRA_DEVICE.id)?"Drive connected":"Plug in a USB drive"}</button>
+    </div>`;
+}
+
+function devOptions(sel){
+  return S.devices.map((d) => `<option value="${d.id}" ${d.id===sel?"selected":""} ${d.protected?"disabled":""}>Disk ${d.disk} · ${esc(d.name)} (${fmtGB(d.capacity)})${d.protected?" · protected":""}${d.sanitized?" · sanitized":""}</option>`).join("");
+}
+
+function recResultHTML(o){
+  if (!o) return "";
+  if (o.status === "running") {
+    const m = o.metric || { pct:0, bytes:0, total:1 };
+    const st = o.stages.find((s) => s.status === "running") || o.stages[0];
+    return `<div class="card fade" style="margin-top:16px"><div class="op-head"><div><b>${opTitle(o)}</b><div class="muted small">${esc(st.name)}...</div></div>${statusChip("running")}</div>
+      <div class="bar" style="margin:14px 0 8px"><i style="width:${m.pct.toFixed(1)}%"></i></div>
+      <div class="metrics"><span><b>${m.pct.toFixed(0)}%</b> scanned</span><span><b>${fmtGB(m.bytes)}</b> of ${fmtGB(m.total)}</span><span>Read-only: nothing is changed</span></div></div>`;
+  }
+  const r = o.result; if (!r) return "";
+  const when = `${fmtDate(o.end)} · ${o.result.afterSanitize ? "after sanitization" : "before sanitization"}`;
+  if (r.clean) return `<div class="verdict good fade"><div class="big">0</div><h3>Nothing could be recovered</h3>
+    <div class="small">Areas of the drive with data: <b>${r.areas} of ${r.areasTotal.toLocaleString()}</b>. ${r.afterSanitize ? "The drive is clean and safe to reuse." : "No JPG, PNG or PDF signatures found."}</div>
+    <div class="muted small" style="margin-top:6px">${when}</div>
+    ${r.afterSanitize ? `<div class="btn-row" style="margin-top:12px"><button class="btn grn" data-act="open-dev-report" data-id="${o.deviceId}">${ic("file")}Open the report</button></div>` : ""}</div>`;
+  return `<div class="verdict bad fade"><div class="big">${r.files}</div><h3>Files could still be recovered</h3>
+    <div class="types"><span class="type"><b>${r.jpg}</b>JPG</span><span class="type"><b>${r.png}</b>PNG</span><span class="type"><b>${r.pdf}</b>PDF</span><span class="type">Areas with data <b style="margin-left:4px">${r.areas}</b>of ${r.areasTotal.toLocaleString()}</span></div>
+    <ul class="files">${r.list.map((f) => `<li>found → ${esc(f)}</li>`).join("")}</ul>
+    <div class="small" style="margin-top:8px"><b>RESULT:</b> the drive is NOT clean. Anyone who gets it could rebuild these files.</div>
+    <div class="muted small" style="margin-top:6px">${when}</div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn red" data-act="go-sanitize" data-id="${o.deviceId}">${ic("eraser")}Sanitize this device</button></div></div>`;
+}
+function pageRecovery(){
+  const sel = S.ui.recDevice;
+  const d = getDev(sel);
+  const last = S.ops.find((o) => o.type === "recovery" && o.deviceId === sel);
+  const running = activeOp();
+  const hist = S.ops.filter((o) => o.type === "recovery" && o.status === "completed");
+  return `${bannerHTML()}<div class="ph"><div><h1>Recovery</h1><p>Read-only check: can deleted photos and documents still be rebuilt?</p></div></div>
+  <div class="grid g2" style="align-items:start">
+    <section class="card">
+      <h2>Recovery assessment</h2>
+      <label class="f" for="rec-dev">Device</label>
+      <select class="inp" id="rec-dev" data-bind="recDevice">${devOptions(sel)}</select>
+      <div class="info">${ic("info")}<div>This check only <b>reads</b> the drive. It looks for <b>JPG, PNG and PDF</b> file signatures and changes nothing.</div></div>
+      <button class="btn pri" style="width:100%" data-act="start-rec" ${running || !d || d.protected ? "disabled" : ""}>${running && running.type==="recovery" ? ic("loader","spin")+"Scanning..." : ic("scan")+"Check for recoverable files"}</button>
+      ${running && running.deviceId !== sel ? `<p class="hint">Another operation is running. You can follow it in Live Progress.</p>` : ""}
+      ${d && d.sanitized ? `<p class="hint">${ic("check")} This drive was sanitized in this demo. Run the check to prove it.</p>` : ""}
+      <div id="rec-res">${recResultHTML(last)}</div>
+    </section>
+    <section class="card"><h2>Previous checks</h2><div class="rows">${hist.map((o) => `<a class="row" href="#/progress/${o.id}"><div class="t"><b>${esc(o.deviceName)}</b><span>${fmtDate(o.end)} · ${o.result.afterSanitize?"after":"before"} sanitization</span></div>${o.result.clean?`<span class="chip ok">0 files</span>`:`<span class="chip bad">${o.result.files} files</span>`}${ic("chev","chev")}</a>`).join("") || `<div class="empty">No checks yet. Run one on the General UDisk.</div>`}</div></section>
+  </div>`;
+}
+
+function pageSanitize(){
+  const d = getDev(S.ui.sanDevice) || S.devices.find((x) => !x.protected);
+  if (d && d.id !== S.ui.sanDevice) S.ui.sanDevice = d.id;
+  const hdd = d && d.kind === "external_hdd";
+  const f = S.ui.san || (S.ui.san = {});
+  if (!f.for || f.for !== (d && d.id)) { f.for = d && d.id; f.layout = hdd ? "GPT" : "MBR"; f.fs = hdd ? "NTFS" : (d && d.capacity > 32e9 ? "exFAT" : "FAT32"); f.ack = false; f.confirm = ""; }
+  const running = activeOp();
+  const ready = d && !d.protected && f.ack && f.confirm === "ERASE" && !running;
+  const opt = (name, val, title, sub) => `<label class="opt ${f[name]===val?"on":""}"><input type="radio" name="${name}" value="${val}" ${f[name]===val?"checked":""} data-san="${name}"><div><b>${title}</b><span>${sub}</span></div></label>`;
+  return `${bannerHTML()}<div class="ph"><div><h1>Sanitization</h1><p>Erase a drive completely so it can be safely reused, donated or transferred.</p></div></div>
+  <div class="grid g2" style="align-items:start">
+  <section class="card">
+    <h2>1 · Device</h2>
+    <select class="inp" id="san-dev" data-bind="sanDevice" aria-label="Device">${devOptions(d && d.id)}</select>
+    ${d ? `<div class="kv"><div><span>Workflow</span><b>${esc(d.kind)}</b></div><div><span>Capacity</span><b>${fmtGB(d.capacity)}</b></div><div><span>Bus</span><b>${esc(d.bus)}</b></div><div><span>Current filesystem</span><b>${esc(d.fs)}</b></div></div>` : ""}
+    <h2 style="margin-top:18px">2 · Method</h2>
+    <div class="opts">
+      <label class="opt on"><input type="radio" checked disabled><div><b>Single-pass zero overwrite</b><span>DiskPart <code>clean all</code>: writes zeros to every addressable sector.</span></div></label>
+      <label class="opt off"><input type="radio" disabled><div><b>Multi-pass / crypto erase</b><span>Future development · not implemented yet</span></div></label>
+    </div>
+    <h2 style="margin-top:18px">3 · After the wipe</h2>
+    <div class="opts">${opt("layout","MBR","MBR layout","Best for small USB sticks")}${opt("layout","GPT","GPT layout","Recommended for large disks")}</div>
+    <div class="opts" style="margin-top:8px">${opt("fs","FAT32","FAT32","Works everywhere, up to 32 GB")}${opt("fs","exFAT","exFAT","Large USB sticks")}${opt("fs","NTFS","NTFS","Windows hard disks")}</div>
+  </section>
+  <section class="card">
+    <h2>4 · Confirm</h2>
+    <div class="warn">${ic("alert")}<div>All data on <b>${esc(d ? d.name : "-")}</b> will be permanently erased. <span style="opacity:.8">(In this demo nothing is actually erased.)</span></div></div>
+    <label class="check"><input type="checkbox" data-san="ack" ${f.ack?"checked":""}><span>I understand this cannot be undone and I own this device or am allowed to erase it.</span></label>
+    <label class="f" for="san-confirm">Type <code>ERASE</code> to confirm</label>
+    <input class="inp" id="san-confirm" data-san="confirm" value="${esc(f.confirm)}" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ERASE">
+    <p class="hint">Tip: any capitalisation works, we fix it for you.</p>
+    <label class="f" for="san-op">Operator (optional)</label>
+    <input class="inp" id="san-op" data-san="operator" value="${esc(f.operator != null ? f.operator : S.settings.operator)}" placeholder="e.g. Makeathon judge" autocomplete="off">
+    <button class="btn red" id="san-go" style="width:100%;margin-top:16px" data-act="start-san" ${ready?"":"disabled"}>${ic("eraser")}Start sanitization</button>
+    ${running ? `<p class="hint">Another operation is running. <a href="#/progress/${running.id}">Follow it</a>.</p>` : ""}
+    ${d && d.realRef ? `<p class="hint">Demo timing is accelerated to about 20 seconds. ${esc(d.realRef)}</p>` : `<p class="hint">Demo timing is accelerated to about 20 seconds.</p>`}
+  </section></div>`;
+}
+
+function opDetailHTML(o){
+  if (!o) return `<div class="card"><div class="empty">Select an operation to see its stages.</div></div>`;
+  const tl = o.stages.map((s) => {
+    const cls = s.status === "done" ? "done" : s.status === "running" ? "running" : s.status === "failed" ? "failed" : "waiting";
+    const label = cls === "done" ? "Done" : cls === "running" ? "In progress" : cls === "failed" ? "Failed" : "Waiting";
+    let extra = "";
+    if (cls === "running" && (s.bytes || (o.type === "recovery" && s.key === "read")) && o.metric) {
+      const m = o.metric;
+      extra = `<div class="bar" style="margin:10px 0 8px"><i style="width:${m.pct.toFixed(1)}%"></i></div>
+        <div class="metrics"><span><b>${m.pct.toFixed(1)}%</b></span><span><b>${fmtGB(m.bytes)}</b> of ${fmtGB(m.total)}</span><span>Elapsed <b>${fmtDur(o.elapsed||0)}</b></span><span class="muted">accelerated demo</span></div>`;
+    }
+    return `<li class="${cls}"><div class="st">${cls==="done"?ic("check"):cls==="running"?ic("loader","spin"):cls==="failed"?ic("x"):'<span style="width:8px;height:8px;border-radius:50%;border:2px solid currentColor;display:block"></span>'}</div>
+      <div class="body"><b>${esc(s.name)}</b> <em>· ${label}</em><p>${esc(cls==="running" && s.run ? s.run : cls==="waiting" ? "" : s.detail)}</p>${extra}</div></li>`;
+  }).join("");
+  let done = "";
+  if (o.status === "completed" && o.type === "sanitization") {
+    const d = getDev(o.deviceId);
+    done = `<div class="done-card fade"><h3>${ic("shieldCheck")}Sanitization completed</h3>
+      <p>${o.real ? "Real hardware run: the USB flash drive was formatted (FAT32) and is ready to use as drive E:." : `The drive is formatted (${esc(o.cfg ? o.cfg.fs : "")}) and ready for reuse. Now prove it.`}</p>
+      <div class="btn-row">${!o.real && d ? `<button class="btn grn" data-act="prove" data-id="${o.deviceId}">${ic("scan")}Prove it: recovery check</button>` : ""}<a class="btn" href="#/report/${esc(o.reportId)}">${ic("file")}Open report</a></div></div>`;
+  }
+  if (o.status === "completed" && o.type === "recovery" && o.result) done = `<div style="margin-bottom:16px">${recResultHTML(o)}</div>`;
+  const sub = `Disk ${o.disk} · ${esc(o.deviceType)} · started ${fmtDate(o.start)}${o.status==="completed" && o.real ? " · 27m 38s" : o.elapsed ? " · " + fmtDur(o.elapsed) : ""}`;
+  return `<section class="card" style="margin-bottom:16px"><div class="op-head"><div><h2>${opTitle(o)}</h2><div class="muted small">${sub}</div></div>${o.real?`<span class="chip real">Real hardware run</span>`:statusChip(o.status)}</div></section>
+    ${done}
+    <section class="card" style="margin-bottom:16px"><ul class="tl">${tl}</ul></section>
+    <section class="card"><h2>Operation log</h2><div class="log" id="oplog">${o.logs.map((l) => { const i = l.indexOf(" "); const ts = l.slice(0,i), rest = l.slice(i+1);
+      return `<div><span class="ts">${esc(ts)}</span> <span class="${/succeeded|clean/.test(rest)?"ok":""}">${esc(rest)}</span></div>`; }).join("")}</div></section>`;
+}
+function pageProgress(id){
+  const sel = id ? S.ops.find((o) => o.id === id) : (activeOp() || S.ops[0]);
+  return `${bannerHTML()}<div class="ph"><div><h1>Live Progress</h1><p>Real-time stage-by-stage progress for recovery and sanitization</p></div></div>
+  <div class="pp">
+    <section class="card oplist"><div class="rows">${S.ops.map((o) => `<a class="row ${sel && o.id===sel.id?"on":""}" href="#/progress/${esc(o.id)}"><div class="t"><b>${opTitle(o)}</b><span>${fmtDate(o.start)}</span></div>${statusChip(o.status)}</a>`).join("") || `<div class="empty">No operations yet.</div>`}</div></section>
+    <div>${opDetailHTML(sel)}</div>
+  </div>`;
+}
+
+function pageReports(){
+  const q = (S.ui.repQuery || "").toLowerCase(), f = S.ui.repFilter;
+  const list = S.reports.filter((r) => (f === "all" || (f === "real" ? r.real : !r.real)) &&
+    (!q || (r.id + " " + r.device.name + " " + r.device.type).toLowerCase().includes(q)));
+  return `${bannerHTML()}<div class="ph"><div><h1>Reports</h1><p>Every sanitization produces a PDF and JSON report.</p></div></div>
+  <section class="card">
+    <div class="filters"><input class="inp" type="search" placeholder="Search by report ID or device" value="${esc(S.ui.repQuery)}" data-bind="repQuery" aria-label="Search reports">
+      <div class="seg" role="tablist">${[["all","All"],["real","Real"],["demo","Demo"]].map(([k,l]) => `<button class="${f===k?"on":""}" data-act="rep-filter" data-k="${k}">${l}</button>`).join("")}</div></div>
+    <div class="rows" id="rep-list">${list.map(repRow).join("") || `<div class="empty">No reports match.</div>`}</div>
+  </section>`;
+}
+
+function pageReport(id){
+  const r = S.reports.find((x) => x.id === id);
+  if (!r) return `<div class="card"><div class="empty">Report not found. <a href="#/reports">Back to reports</a></div></div>`;
+  if (!S.tour.report && !r.real) { S.tour.report = true; save(); }
+  const kv = (rows) => `<table class="t kvt"><tbody>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table>`;
+  const dv = r.device;
+  return `<div class="noprint btn-row" style="margin-bottom:14px"><a class="btn sm" href="#/reports">${ic("back")}Reports</a>
+      <button class="btn sm" data-act="print">${ic("print")}PDF</button><button class="btn sm" data-act="json" data-id="${esc(r.id)}">${ic("download")}JSON</button></div>
+  <article class="card rep fade">
+    <h1>ReTrust Operation Report</h1>
+    <div class="meta">Report ${esc(r.id)} · generated ${esc(r.generated)}</div>
+    ${r.real ? `<div class="rep-real">${ic("shieldCheck")} <b>Real hardware run.</b> Transcribed from our actual test report (Hardware mode, physical 4 GB USB flash drive).</div>`
+             : `<div class="rep-sim"><b>SIMULATION MODE:</b> created in the interactive web demo. No physical hardware was touched and timings are accelerated.</div>`}
+    <p class="rep-ok"><b>Completed</b> — ${esc(r.summary)}</p>
+    <h3>Operation</h3>${kv([["Report ID",r.id],["Operation ID",r.opId],["Operation type",r.opType],["Workflow",r.workflow],["Start time",r.start],["End time",r.end],["Duration",r.duration],["Operator",r.operator],["Organization",r.org],["Application",r.app]])}
+    <h3>Device</h3>${kv([["Name / model",dv.name],["Device type",dv.type],["Disk number",dv.disk],["Capacity",dv.capacity],["Serial number",dv.serial],["Unique ID",dv.uniqueId],["PNP device ID",dv.pnp],["Bus type",dv.bus],["Media type",dv.media],["Manufacturer",dv.manufacturer]])}
+    <h3>Sanitization</h3>${kv([["Method",r.method],["Target layout",r.layout],["Target filesystem",r.fs]].concat(r.stages.slice(1).map(([n,res,det]) => [n === "Sanitization" ? "Sanitization result" : n, `${res} — ${det}`])))}
+    <p class="note">Note: ${esc(r.note)}</p>
+    ${r.realRef ? `<p class="note">Real-world reference: ${esc(r.realRef)}</p>` : ""}
+    <h3>Stages</h3><table class="t"><thead><tr><th>Stage</th><th>Result</th><th>Details</th></tr></thead><tbody>${r.stages.map(([n,res,det]) => `<tr><td>${esc(n)}</td><td>${esc(res)}</td><td>${esc(det)}</td></tr>`).join("")}</tbody></table>
+    <h3>Operation log (most recent entries)</h3><div class="replog">${r.logs.map((l) => `<p>${esc(l)}</p>`).join("")}</div>
+  </article>`;
+}
+
+function pageSettings(){
+  const s = S.settings;
+  return `${bannerHTML()}<div class="ph"><div><h1>Settings</h1><p>Preferences for this demo (saved on this device only).</p></div></div>
+  <div class="grid g2" style="align-items:start">
+    <section class="card"><h2>Operation</h2>
+      <div class="opts">
+        <label class="opt on"><input type="radio" checked readonly><div><b>Simulation mode</b><span>Runs the full workflow against simulated drives. Active in this demo.</span></div></label>
+        <label class="opt off"><input type="radio" disabled><div><b>Hardware mode</b><span>Needs the ReTrust desktop service running as Administrator on Windows. Not available in a browser.</span></div></label>
+      </div>
+      <div style="margin-top:8px">
+      <div class="set-row"><div><b>Automatic filesystem verification</b><span>Check the new volume after formatting.</span></div><label class="switch"><input type="checkbox" data-set="autoVerify" ${s.autoVerify?"checked":""}><i></i></label></div>
+      <div class="set-row"><div><b>Completion notifications</b><span>Show a message when an operation finishes.</span></div><label class="switch"><input type="checkbox" data-set="notify" ${s.notify?"checked":""}><i></i></label></div>
+      <div class="set-row"><div><b>Demo speed</b><span>How fast simulated operations run.</span></div>
+        <select class="inp" style="width:auto;min-height:38px" data-set="speed"><option value="fast" ${s.speed==="fast"?"selected":""}>Fast (~20 s)</option><option value="slow" ${s.speed==="slow"?"selected":""}>Presentation (~45 s)</option></select></div>
+      </div>
+    </section>
+    <section class="card"><h2>Report details</h2>
+      <label class="f" for="set-op">Operator name</label><input class="inp" id="set-op" data-set="operator" value="${esc(s.operator)}" placeholder="Shown on new reports" autocomplete="off">
+      <label class="f" for="set-org">Organization</label><input class="inp" id="set-org" data-set="org" value="${esc(s.org)}" placeholder="e.g. University IT department" autocomplete="off">
+      <h2 style="margin-top:22px">About</h2>
+      <div class="kv"><div><span>Application</span><b>ReTrust 1.0.0</b></div><div><span>Build</span><b>Static web demo</b></div><div><span>Stack (real app)</span><b>Python · FastAPI · React · SQLite · WebSockets</b></div><div><span>Data</span><b>${storageOK ? "Saved in this browser" : "In memory only"}</b></div></div>
+      <button class="btn" data-act="about">${ic("info")}What is real in this demo?</button>
+      <button class="btn red" style="margin-top:10px;width:100%" data-act="reset">${ic("refresh")}Reset demo data</button>
+    </section>
+  </div>`;
+}
+
+/* =====================================================================
+   Router + rendering
+   ===================================================================== */
+function route(){
+  const h = (location.hash || "#/dashboard").replace(/^#\/?/, "");
+  const [page, arg] = h.split("/");
+  return { page: page || "dashboard", arg: arg ? decodeURIComponent(arg) : "" };
+}
+const PAGES = { dashboard:pageDashboard, devices:pageDevices, recovery:pageRecovery, sanitize:pageSanitize, progress:pageProgress, reports:pageReports, report:pageReport, settings:pageSettings };
+let lastPage = "";
+function render(){
+  const { page, arg } = route();
+  const fn = PAGES[page] || pageDashboard;
+  const navKey = page === "report" ? "reports" : PAGES[page] ? page : "dashboard";
+  renderShell(navKey);
+  const logEl = $("#oplog"); const atBottom = !logEl || logEl.scrollHeight - logEl.scrollTop - logEl.clientHeight < 30;
+  $("#main").innerHTML = fn(arg);
+  const nl = $("#oplog"); if (nl && atBottom) nl.scrollTop = nl.scrollHeight;
+  if (lastPage !== page + arg) { const m = $("#main"); m.classList.add("anim"); clearTimeout(render._t); render._t = setTimeout(() => m.classList.remove("anim"), 400); window.scrollTo(0, 0); lastPage = page + arg; document.title = "ReTrust · " + (NAV.find((n) => n[0] === navKey) || ["","Demo"])[1] + " · Demo"; }
+}
+// Live updates: re-render unless the user is typing in a field.
+let pending = false, dirty = false;
+function refresh(){
+  if (pending) return; pending = true;
+  requestAnimationFrame(() => {
+    pending = false;
+    const a = document.activeElement;
+    if (a && $("#main").contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) {
+      dirty = true; renderShell(route().page === "report" ? "reports" : route().page);
+      // Update recovery result area in place even while a select is focused
+      const rr = $("#rec-res"); if (rr && route().page === "recovery") rr.innerHTML = recResultHTML(S.ops.find((o) => o.type === "recovery" && o.deviceId === S.ui.recDevice));
+      return;
+    }
+    render();
+  });
+}
+bus.on((t) => {
+  const p = route().page;
+  if (t === "op" && p === "sanitize") { renderShell("sanitize"); return; }
+  refresh();
+});
+
+/* =====================================================================
+   Actions
+   ===================================================================== */
+function go(hash){ if (location.hash === hash) render(); else location.hash = hash; }
+function scrollToResult(){ setTimeout(() => { const r = $("#rec-res"); if (r && window.innerWidth <= 900) r.scrollIntoView({ behavior:"smooth", block:"center" }); }, 120); }
+async function startRecovery(id){
+  S.ui.recDevice = id; save();
+  try { const op = await api.startRecovery(id); go("#/recovery"); scrollToResult(); return op; }
+  catch (e) { toast(e.message || "Could not start the check.", "err"); go("#/recovery"); }
+}
+const actions = {
+  "drawer"(){ $("#layer").innerHTML = `<div class="drawer" data-act="close-ov"><aside class="side">${sideHTML(route().page)}</aside></div>`; },
+  "close-ov"(el, ev){ if (ev.target === el) closeLayer(); },
+  "close"(){ closeLayer(); },
+  "about"(){ aboutModal(); },
+  "hide-banner"(){ S.ui.bannerHidden = true; save(); render(); },
+  async "refresh"(el){ el.disabled = true; el.innerHTML = ic("loader","spin") + '<span class="lbl">Scanning...</span>'; await api.devices(); render(); toast(`${S.devices.length} devices found`, "ok"); },
+  async "plug"(el){ el.disabled = true; el.innerHTML = ic("loader","spin") + "Detecting..."; try { const d = await api.plugIn(); toast(`New drive detected: ${d.name}`, "ok"); } catch (e) { toast(e.message, "err"); } render(); },
+  "go-recover"(el){ S.ui.recDevice = el.dataset.id; save(); go("#/recovery"); },
+  "go-sanitize"(el){ S.ui.sanDevice = el.dataset.id; S.ui.san = null; save(); go("#/sanitize"); },
+  "dev-detail"(el){
+    const d = getDev(el.dataset.id); if (!d) return;
+    const rows = [["Disk number",d.disk],["Device type",d.type],["Capacity",fmtGB(d.capacity,2) + ` (${d.capacity.toLocaleString()} bytes)`],["Filesystem",d.fs],["Drive letters",d.letters],["Bus type",d.bus],["Media type",d.media],["Manufacturer",d.manufacturer],["Serial number",d.serial],["Unique ID",d.uniqueId],["PNP device ID",d.pnp]];
+    const rules = d.protected ? [["bad","Holds Windows system or boot data: protected"]] : [["ok","Not the system or boot drive"],["ok","Removable / external bus (" + d.bus + ")"],["ok","Identity pinned by serial, size and PNP ID"]];
+    modal(`<h2>${esc(d.name)}</h2><p class="muted small" style="margin:0 0 12px">Automatic discovery and classification</p>
+      <table class="t kvt"><tbody>${rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</tbody></table>
+      <h3 style="font-size:14px;margin:16px 0 8px">Eligibility checks</h3>
+      <div style="display:grid;gap:6px">${rules.map(([k,t]) => `<span class="chip ${k}" style="white-space:normal">${ic(k==="ok"?"check":"lock")}${esc(t)}</span>`).join("")}</div>
+      <div class="btn-row" style="margin-top:16px">${d.protected?"":`<button class="btn" data-act="go-recover" data-id="${d.id}">Recover Data</button><button class="btn pri" data-act="go-sanitize" data-id="${d.id}">Sanitize</button>`}<button class="btn" data-act="close">Close</button></div>`);
+  },
+  "start-rec"(){ startRecovery(S.ui.recDevice); },
+  async "start-san"(el){
+    const f = S.ui.san || {};
+    el.disabled = true; el.innerHTML = ic("loader","spin") + "Starting...";
+    try {
+      const op = await api.startSanitization({ deviceId:S.ui.sanDevice, layout:f.layout, fs:f.fs, confirm:(f.confirm||"").trim().toUpperCase(),
+        operator:(f.operator != null ? f.operator : S.settings.operator).trim(), org:S.settings.org.trim(), autoVerify:S.settings.autoVerify });
+      S.ui.san = null; go("#/progress/" + op.id);
+    } catch (e) { toast(e.message || "Could not start.", "err"); render(); }
+  },
+  "prove"(el){ startRecovery(el.dataset.id); },
+  "open-dev-report"(el){ const d = getDev(el.dataset.id); const rid = d && d.lastReport; if (rid) go("#/report/" + rid); else go("#/reports"); },
+  "tour-1"(){ const d = getDev("d1"); if (d && d.sanitized) { toast("This drive is already sanitized. Reset the tour to start over.", "err"); return; } startRecovery("d1"); },
+  "tour-2"(){ S.ui.sanDevice = "d1"; S.ui.san = null; go("#/sanitize"); },
+  "tour-3"(){ const d = getDev("d1"); if (!d || !d.sanitized) { toast("Sanitize the drive first (step 2).", "err"); return; } startRecovery("d1"); },
+  "tour-4"(){ const d = getDev("d1"); if (d && d.lastReport) go("#/report/" + d.lastReport); else toast("Finish sanitizing first (step 2).", "err"); },
+  "tour-reset"(){
+    if (activeOp()) { toast("Wait for the running operation to finish.", "err"); return; }
+    const d = getDev("d1"); const seed = seedDevices().find((x) => x.id === "d1");
+    if (d && seed) Object.assign(d, { sanitized:false, fs:seed.fs, letters:seed.letters, lastReport:null });
+    S.tour = { check1:false, sanitize:false, check2:false, report:false }; save(); render(); toast("Tour reset: the USB drive has its old data back (simulated).", "ok");
+  },
+  "rep-filter"(el){ S.ui.repFilter = el.dataset.k; save(); render(); },
+  "print"(){
+    if (FRAMED) { toast("Printing is blocked in this preview. Open the hosted link to save as PDF.", "err"); return; }
+    try { window.print(); } catch (e) { toast("Printing is not available in this browser.", "err"); }
+  },
+  async "json"(el){
+    const r = S.reports.find((x) => x.id === el.dataset.id); if (!r) return;
+    if (FRAMED) {
+      try { await navigator.clipboard.writeText(JSON.stringify(r, null, 2)); toast("JSON report copied to clipboard", "ok"); }
+      catch (e) { toast("Downloads are blocked in this preview. Open the hosted link.", "err"); }
+      return;
+    }
+    try {
+      const blob = new Blob([JSON.stringify(r, null, 2)], { type:"application/json" });
+      const url = URL.createObjectURL(blob); const a = document.createElement("a");
+      a.href = url; a.download = r.id + ".json"; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000); toast("JSON report downloaded", "ok");
+    } catch (e) { toast("Download is not available in this browser.", "err"); }
+  },
+  "reset"(){
+    modal(`<h2>Reset demo data?</h2><p class="muted small">Removes demo operations and reports and restores the original drives. The real hardware report stays.</p>
+      <div class="btn-row" style="margin-top:14px"><button class="btn red" data-act="reset-yes">Reset</button><button class="btn" data-act="close">Cancel</button></div>`);
+  },
+  "reset-yes"(){
+    if (activeOp()) { closeLayer(); toast("Wait for the running operation to finish.", "err"); return; }
+    const keepBanner = S.ui.bannerHidden; S = freshState(); S.ui.bannerHidden = keepBanner; save(); closeLayer(); go("#/dashboard"); toast("Demo reset", "ok");
+  }
+};
+
+document.addEventListener("click", (ev) => {
+  const el = ev.target.closest("[data-act]");
+  if (!el) {
+    // close drawer after navigating
+    if (ev.target.closest(".drawer a")) closeLayer();
+    else if (ev.target.closest("#layer .modal a")) closeLayer();
+    return;
+  }
+  const fn = actions[el.dataset.act];
+  if (!fn) return;
+  if (el.closest(".modal") && el.dataset.act !== "close-ov") closeLayer();
+  Promise.resolve().then(() => fn(el, ev)).catch((e) => toast((e && e.message) || "Something went wrong.", "err"));
+});
+document.addEventListener("keydown", (ev) => {
+  if (ev.key === "Escape") closeLayer();
+  if ((ev.key === "Enter" || ev.key === " ") && ev.target.matches && ev.target.matches('[role="button"][data-act]')) { ev.preventDefault(); ev.target.click(); }
+});
+document.addEventListener("input", (ev) => {
+  const t = ev.target;
+  if (t.dataset.san) {
+    const f = S.ui.san || (S.ui.san = {});
+    f[t.dataset.san] = t.type === "checkbox" ? t.checked : t.value;
+    if (t.dataset.san === "confirm") { const up = t.value.toUpperCase(); f.confirm = up.trim(); }
+    const btn = $("#san-go"); const d = getDev(S.ui.sanDevice);
+    if (btn) btn.disabled = !(d && !d.protected && f.ack && f.confirm === "ERASE" && !activeOp());
+    if (t.type === "radio") render();
+  }
+  if (t.dataset.bind === "repQuery") { S.ui.repQuery = t.value; const q = t.value.toLowerCase(), f = S.ui.repFilter;
+    const list = S.reports.filter((r) => (f === "all" || (f === "real" ? r.real : !r.real)) && (!q || (r.id + " " + r.device.name + " " + r.device.type).toLowerCase().includes(q)));
+    $("#rep-list").innerHTML = list.map(repRow).join("") || `<div class="empty">No reports match.</div>`; }
+  if (t.dataset.set && (t.tagName === "INPUT" && t.type !== "checkbox")) { S.settings[t.dataset.set] = t.value; save(); }
+});
+document.addEventListener("change", (ev) => {
+  const t = ev.target;
+  if (t.dataset.bind === "recDevice") { S.ui.recDevice = t.value; save(); t.blur(); render(); }
+  if (t.dataset.bind === "sanDevice") { S.ui.sanDevice = t.value; S.ui.san = null; save(); t.blur(); render(); }
+  if (t.dataset.set) {
+    S.settings[t.dataset.set] = t.type === "checkbox" ? t.checked : t.value; save();
+    if (t.type === "checkbox" || t.tagName === "SELECT") toast("Setting saved", "ok");
+  }
+  if (t.dataset.san === "ack") { const f = S.ui.san || (S.ui.san = {}); f.ack = t.checked; }
+  if (t.dataset.bind === "repQuery") save();
+});
+document.addEventListener("focusout", () => { setTimeout(() => { if (dirty && !(document.activeElement && /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))) { dirty = false; render(); } }, 0); });
+window.addEventListener("hashchange", () => { closeLayer(); render(); });
+window.addEventListener("unhandledrejection", (ev) => { ev.preventDefault(); toast("Something went wrong. Try again.", "err"); });
+
+// notifications toggle mutes toasts for finished operations only
+const _toast = toast;
+toast = function(msg, kind){ if (!S.settings.notify && /completed|recoverable files|Clean:/.test(msg)) return; _toast(msg, kind); };
+
+load();
+render();
+})();
+</script>
+</body>
+</html>
